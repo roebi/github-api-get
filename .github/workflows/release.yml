@@ -1,36 +1,58 @@
-# from https://semantic-release.gitbook.io/semantic-release
+# Publishes to npm when a GitHub Release is published (see RELEASING.md).
+# npm authentication: Trusted Publishing (OIDC), no token needed.
+# https://docs.npmjs.com/trusted-publishers
 name: Release
 "on":
-  workflow_dispatch:
-  push:
-    branches:
-      - master
-      - next
-      - beta
-jobs:
   release:
-    name: release
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  publish:
+    name: publish to npm
     runs-on: ubuntu-latest
     permissions:
-      contents: write # to be able to publish a GitHub release
-      issues: write # to be able to comment on released issues
-      pull-requests: write # to be able to comment on released pull requests
+      contents: write # to put the CHANGELOG section into the GitHub Release notes
+      id-token: write # for npm Trusted Publishing and provenance
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
           cache: npm
+      - name: Check tag, package.json version and CHANGELOG match
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match package.json version $VERSION (expected v$VERSION)"
+            exit 1
+          fi
+          awk -v h="## [$VERSION]" 'index($0, h) == 1 {f = 1; next} /^## \[|^\[[^]]+\]: / {f = 0} f' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/release-notes.md"; then
+            echo "::error::CHANGELOG.md has no section '## [$VERSION]', or it is empty"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/release-notes.md"
       - name: Install dependencies
         run: npm clean-install
       - name: Verify the integrity of provenance attestations and registry signatures for installed dependencies
         run: npm audit signatures
-      - name: Semantic Release
+      - name: Compile
+        run: npm run compile
+      - name: Test
+        run: npx ava
+      - name: Publish to npm
+        run: npm publish
+      - name: Put CHANGELOG section into the GitHub Release notes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.TOKEN_FOR_NPM_202408 }}
-        run: npx semantic-release
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md"
