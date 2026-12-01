@@ -17,7 +17,7 @@ Open a pull request, let CI pass, merge it into `master`.
 
 1. **Releases** → **Draft a new release**
 2. **Choose a tag** → type `vX.Y.Z` → **Create new tag: vX.Y.Z on publish**, target `master`
-3. Title `vX.Y.Z`; the notes can stay empty (the workflow fills them from `CHANGELOG.md`)
+3. Title `vX.Y.Z`; the notes can stay empty (the workflow sets them to a link to the `CHANGELOG.md` section)
 4. **Publish release**
 
 The `Release` workflow (`.github/workflows/release.yml`) then:
@@ -25,7 +25,7 @@ The `Release` workflow (`.github/workflows/release.yml`) then:
 1. checks that the tag is `v` + the `package.json` version and that `CHANGELOG.md` has a `## [X.Y.Z]` section, and stops otherwise
 2. installs, verifies registry signatures, compiles and runs the tests
 3. stages the version on npm with `npm stage publish` (Trusted Publishing); it is **not live yet**
-4. writes the `CHANGELOG.md` section into the GitHub Release notes
+4. sets the GitHub Release notes to a link to the `## [X.Y.Z]` section of `CHANGELOG.md` (no duplicated text)
 
 ## 3. Approve on npmjs.com
 

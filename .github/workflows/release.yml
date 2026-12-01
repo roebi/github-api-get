@@ -14,7 +14,7 @@ jobs:
     name: stage on npm
     runs-on: ubuntu-latest
     permissions:
-      contents: write # to put the CHANGELOG section into the GitHub Release notes
+      contents: write # to put the CHANGELOG link into the GitHub Release notes
       id-token: write # for npm Trusted Publishing and provenance
     steps:
       - name: Checkout
@@ -57,8 +57,14 @@ jobs:
         run: npx ava
       - name: Stage on npm (approve on npmjs.com to make it live)
         run: npm stage publish
-      - name: Put CHANGELOG section into the GitHub Release notes
+      - name: Link the CHANGELOG section in the GitHub Release notes
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md"
+        run: |
+          HEADING=$(grep -m1 -F "## [${TAG#v}]" CHANGELOG.md)
+          # same anchor as GitHub renders: lowercase, drop punctuation, spaces -> "-"
+          ANCHOR=$(node -e 'console.log(process.argv[1].replace(/^#+\s*/, "").toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-"))' "$HEADING")
+          URL="https://github.com/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md#$ANCHOR"
+          echo "$URL"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "See [CHANGELOG.md]($URL) for the changes in $TAG."
