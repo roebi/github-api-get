@@ -19,7 +19,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `@types/jsonpath` moved to devDependencies
-- releases are now made manually from a GitHub Release (see `RELEASING.md`) and published to npm with Trusted Publishing; semantic-release removed
+- releases are now made manually from a GitHub Release (see `RELEASING.md`) staged on npm with Trusted Publishing and approved by a maintainer on npmjs.com; semantic-release removed
 
 ## [0.4.5] - 2026-02-10
 
