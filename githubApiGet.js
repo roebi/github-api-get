@@ -1,5 +1,4 @@
 // githubApi.ts
-import fetch from "node-fetch";
 import jp from "jsonpath";
 import { GITHUB_API_BASE_URL, GITHUB_PROJECT_TOPICS } from "./consts.js";
 // const isProd = false; // import.meta.env.PROD; // false;
