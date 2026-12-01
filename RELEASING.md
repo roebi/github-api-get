@@ -1,6 +1,6 @@
 # Releasing
 
-A release is published to npm only when a GitHub Release is published. Nothing is released automatically on merge.
+A release goes live on npm only after two deliberate steps: publishing a GitHub Release, then approving the staged version on npmjs.com. Nothing is released automatically on merge.
 
 ## 1. Prepare the release (pull request)
 
@@ -24,12 +24,23 @@ The `Release` workflow (`.github/workflows/release.yml`) then:
 
 1. checks that the tag is `v` + the `package.json` version and that `CHANGELOG.md` has a `## [X.Y.Z]` section, and stops otherwise
 2. installs, verifies registry signatures, compiles and runs the tests
-3. publishes to npm (Trusted Publishing, with provenance)
+3. stages the version on npm with `npm stage publish` (Trusted Publishing); it is **not live yet**
 4. writes the `CHANGELOG.md` section into the GitHub Release notes
 
-If a check fails, nothing is published: fix it on `master`, delete the release and the tag, and publish again.
+## 3. Approve on npmjs.com
+
+npmjs.com → package `github-api-get` → **Staged Packages** → check the version → **Approve** (2FA code). Only now can people install it.
+(CLI alternative: `npm stage list github-api-get` shows the stage id, then `npm stage approve <stage-id>`.) If something is wrong, **Reject** instead.
+
+## If a check fails
+
+Nothing is staged or published: fix it on `master`, delete the release and the tag, and publish again.
 
 ## One-time setup
 
 npmjs.com → package `github-api-get` → **Settings** → **Trusted Publisher** → GitHub Actions:
-owner `roebi`, repository `github-api-get`, workflow `release.yml`.
+owner `roebi`, repository `github-api-get`, workflow `release.yml`, environment empty.
+Leave **allow npm publish** and **allow npm dist-tag** unchecked: the workflow may only stage.
+Package access: **Require two-factor authentication and disallow bypass 2fa tokens**.
+
+Docs: [Trusted publishing](https://docs.npmjs.com/trusted-publishers/), [Staged publishing](https://docs.npmjs.com/staged-publishing/), [npm stage](https://docs.npmjs.com/cli/v11/commands/npm-stage/).

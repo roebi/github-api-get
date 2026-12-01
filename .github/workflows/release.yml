@@ -1,6 +1,8 @@
-# Publishes to npm when a GitHub Release is published (see RELEASING.md).
+# Stages the version on npm when a GitHub Release is published (see RELEASING.md).
+# It goes live only after a maintainer approves it on npmjs.com with 2FA.
 # npm authentication: Trusted Publishing (OIDC), no token needed.
 # https://docs.npmjs.com/trusted-publishers
+# https://docs.npmjs.com/staged-publishing/
 name: Release
 "on":
   release:
@@ -9,7 +11,7 @@ permissions:
   contents: read
 jobs:
   publish:
-    name: publish to npm
+    name: stage on npm
     runs-on: ubuntu-latest
     permissions:
       contents: write # to put the CHANGELOG section into the GitHub Release notes
@@ -26,6 +28,10 @@ jobs:
           node-version: 24
           registry-url: "https://registry.npmjs.org"
           cache: npm
+      - name: Use npm >= 11.15.0 (needed for npm stage publish)
+        run: |
+          npm install -g npm@latest
+          node -e 'const [a, b] = process.argv[1].split(".").map(Number); if (a < 11 || (a === 11 && b < 15)) { console.error("::error::npm " + process.argv[1] + " is too old for npm stage publish"); process.exit(1); }' "$(npm -v)"
       - name: Check tag, package.json version and CHANGELOG match
         env:
           TAG: ${{ github.event.release.tag_name }}
@@ -49,8 +55,8 @@ jobs:
         run: npm run compile
       - name: Test
         run: npx ava
-      - name: Publish to npm
-        run: npm publish
+      - name: Stage on npm (approve on npmjs.com to make it live)
+        run: npm stage publish
       - name: Put CHANGELOG section into the GitHub Release notes
         env:
           GH_TOKEN: ${{ github.token }}
