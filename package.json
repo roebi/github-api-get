@@ -82,6 +82,7 @@
   "overrides": {
     "underscore": "^1.13.8",
     "glob": "^15.0.0",
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "tar": "^7.5.22"
   }
 }
